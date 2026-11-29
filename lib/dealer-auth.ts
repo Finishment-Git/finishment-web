@@ -13,8 +13,7 @@ export type DealerLoginResolveStep =
   | 'profiles.username'
   | 'profiles.email'
   | 'profiles.full_name'
-  | 'profiles.company_name'
-  | 'profiles.tax_id'
+  | 'auth.users.synthetic-domain'
   | 'auth.admin.listUsers.email'
   | 'auth.admin.listUsers.local-part'
   | 'auth.admin.listUsers.user_metadata.full_name'
@@ -27,12 +26,18 @@ export type ResolveDealerLoginEmailResult = {
   serviceRoleAvailable: boolean
 }
 
-const PROFILE_LOGIN_COLUMNS = [
-  'username',
-  'email',
-  'full_name',
-  'company_name',
-  'tax_id',
+/** Per-user login fields only (not dealers.company_name — shared across a dealership). */
+const PROFILE_LOGIN_COLUMNS = ['username', 'email', 'full_name'] as const
+
+/**
+ * Signup uses real emails only; legacy/manual auth users may use synthetic domains.
+ * No env var — extend this list if production uses another suffix.
+ */
+const SYNTHETIC_DEALER_EMAIL_DOMAINS = [
+  'dealers.local',
+  'dealer.local',
+  'dealers.finishment.local',
+  'finishment.local',
 ] as const
 
 type ProfileLoginColumn = (typeof PROFILE_LOGIN_COLUMNS)[number]
@@ -41,8 +46,6 @@ const STEP_BY_COLUMN: Record<ProfileLoginColumn, DealerLoginResolveStep> = {
   username: 'profiles.username',
   email: 'profiles.email',
   full_name: 'profiles.full_name',
-  company_name: 'profiles.company_name',
-  tax_id: 'profiles.tax_id',
 }
 
 function escapeIlikePattern(value: string): string {
@@ -118,6 +121,23 @@ async function matchAuthUsersEmailExact(
   if (!data?.length) return null
   if (data.length > 1) return 'ambiguous'
   return data[0].email ?? null
+}
+
+async function matchSyntheticDealerEmail(
+  admin: ReturnType<typeof createServiceRoleClient>,
+  localPart: string
+): Promise<string | null> {
+  for (const domain of SYNTHETIC_DEALER_EMAIL_DOMAINS) {
+    const candidate = normalizeEmail(`${localPart}@${domain}`)
+    const exact = await matchAuthUsersEmailExact(admin, candidate)
+    if (exact === 'ambiguous') {
+      return null
+    }
+    if (exact) {
+      return exact
+    }
+  }
+  return null
 }
 
 async function matchAuthUsersEmailLocalPart(
@@ -275,6 +295,12 @@ export async function resolveDealerLoginEmail(
   if (localPartAuth) {
     logResolve('matched auth.users.email.local-part', identifier, { step: 3 })
     return { email: localPartAuth, step: 'auth.users.email.local-part', serviceRoleAvailable }
+  }
+
+  const syntheticAuth = await matchSyntheticDealerEmail(admin, trimmed)
+  if (syntheticAuth) {
+    logResolve('matched auth.users.synthetic-domain', identifier, { step: 3 })
+    return { email: syntheticAuth, step: 'auth.users.synthetic-domain', serviceRoleAvailable }
   }
 
   for (const column of PROFILE_LOGIN_COLUMNS) {
