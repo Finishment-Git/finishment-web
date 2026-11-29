@@ -66,6 +66,7 @@ const DealerRegister = () => {
               tax_id: formData.taxId,
               business_type: formData.businessType,
               full_name: formData.fullName,
+              email: formData.email.trim().toLowerCase(),
               status: 'PENDING',
               is_primary: true,
               can_order: true

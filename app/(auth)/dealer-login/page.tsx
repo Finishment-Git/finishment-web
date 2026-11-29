@@ -27,7 +27,7 @@ const DealerLoginContent = () => {
   const [errorMsg, setErrorMsg] = useState("");
   const [debugMsg, setDebugMsg] = useState("");
   const [formData, setFormData] = useState({
-    email: '',
+    identifier: '',
     password: '',
   });
 
@@ -52,7 +52,7 @@ const DealerLoginContent = () => {
     setErrorMsg("");
     
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(formData.identifier, {
         redirectTo: `${window.location.origin}/auth/callback?next=/dealer-login`,
       });
 
@@ -100,26 +100,34 @@ const DealerLoginContent = () => {
     setDebugMsg("Starting login...");
     
     try {
-      // 1. Log the user in
+      // 1. Log the user in (username or email resolved server-side)
       setDebugMsg("Authenticating...");
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: formData.email,
-        password: formData.password,
+      const loginResponse = await fetch('/api/dealer/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: formData.identifier,
+          password: formData.password,
+        }),
       });
 
-      if (authError) {
-        setErrorMsg("Invalid email or password: " + authError.message);
+      if (!loginResponse.ok) {
+        setErrorMsg("Invalid username or password");
         setDebugMsg("");
         setLoading(false);
         return;
       }
 
-      if (!authData.user) {
-        setErrorMsg("Login failed. Please try again.");
+      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+
+      if (authError || !authUser) {
+        setErrorMsg("Invalid username or password");
         setDebugMsg("");
         setLoading(false);
         return;
       }
+
+      const authData = { user: authUser };
 
       setDebugMsg("Auth successful, checking session...");
 
@@ -237,11 +245,13 @@ const DealerLoginContent = () => {
       {view === 'login' && (
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
           <div>
-            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Email</label>
+            <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Username or email</label>
             <input 
-              type="email" 
-              value={formData.email}
-              onChange={(e) => setFormData({...formData, email: e.target.value})} 
+              type="text"
+              name="username"
+              autoComplete="username"
+              value={formData.identifier}
+              onChange={(e) => setFormData({...formData, identifier: e.target.value})} 
               required 
               style={{ width: '100%', padding: '12px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }}
             />
@@ -337,9 +347,10 @@ const DealerLoginContent = () => {
               <div>
                 <label style={{ display: 'block', marginBottom: '5px', fontWeight: '500' }}>Email Address</label>
                 <input 
-                  type="email" 
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})} 
+                  type="email"
+                  autoComplete="email"
+                  value={formData.identifier}
+                  onChange={(e) => setFormData({...formData, identifier: e.target.value})} 
                   required 
                   style={{ width: '100%', padding: '12px', border: '1px solid #ccc', borderRadius: '4px' }}
                 />

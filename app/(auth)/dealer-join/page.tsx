@@ -85,6 +85,7 @@ const DealerJoinContent = () => {
             tax_id: dealerInfo.tax_id,
             business_type: 'Retailer', // Default, can be updated later
             full_name: formData.fullName,
+            email: formData.email.trim().toLowerCase(),
             status: 'PENDING',
             is_primary: false,  // Not primary user
             can_order: false    // Default: no ordering permission
