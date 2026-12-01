@@ -1,5 +1,6 @@
 import dynamic from 'next/dynamic'
 import Navbar from "../components/navbar"
+import SiteFooter from "../components/site-footer"
 import Hero from "../components/hero"
 
 const HowItWorks = dynamic(() => import("../components/howitworks"))
@@ -16,6 +17,7 @@ export default function Page() {
       <WhyUs />
       <FAQ />
       <ContactUs />
+      <SiteFooter />
     </main>
   );
 }
