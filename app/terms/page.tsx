@@ -140,7 +140,7 @@ export default function TermsPage() {
 
       <h2 style={s.sectionHeading}>Contact</h2>
       <p style={s.paragraph}>
-        Finishment LLC — finishment.com — Austin, TX area. Email:{" "}
+        Finishment LLC — finishment.com — Leander, TX. Email:{" "}
         <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: "#ea580c" }}>
           {CONTACT_EMAIL}
         </a>

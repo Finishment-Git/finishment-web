@@ -19,8 +19,7 @@ export default function PrivacyPage() {
         related stair-nose and finishing products for flooring professionals and
         dealers. This Privacy Policy explains how we collect, use, and protect
         personal information when you visit our website, create a dealer account,
-        place orders, or communicate with us. We are based in the Austin, Texas
-        area.
+        place orders, or communicate with us. We are based in Leander, Texas.
       </p>
 
       <h2 style={s.sectionHeading}>Information we collect</h2>
@@ -126,7 +125,7 @@ export default function PrivacyPage() {
         <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: "#ea580c" }}>
           {CONTACT_EMAIL}
         </a>
-        . Finishment LLC, finishment.com, Austin, TX area.
+        . Finishment LLC, finishment.com, Leander, TX.
       </p>
     </LegalPageShell>
   );
